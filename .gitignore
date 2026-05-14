@@ -1,0 +1,98 @@
+# SynapseSafe .gitignore
+
+# Documentation (Exclude markdown files except README)
+# Keeping only README.md for GitHub visibility
+*.md
+!README.md
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual Environments
+venv/
+ENV/
+env/
+.venv
+
+# IDE & Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Node.js
+node_modules/
+npm-debug.log
+yarn-error.log
+package-lock.json
+
+# Logs
+*.log
+guardian.log
+debug.log
+
+# Database & Cache
+*.db
+*.sqlite
+.cache/
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# OS Files
+Thumbs.db
+.DS_Store
+Desktop.ini
+
+# Debug frames
+debug_frames/
+*.png
+*.jpg
+*.jpeg
+
+# Temporary files
+*.tmp
+*.bak
+*.swp
+temp/
+tmp/
+
+# Build artifacts
+dist/
+build/
+*.whl
+
+# Coverage
+.coverage
+htmlcov/
+
+# Project specific
+guardian.log
+sessions/
+uploads/

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Sign up — SynapseSafe</title>
+<link rel="stylesheet" href="/css/style.css"/>
+</head>
+<body>
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div class="auth-head">
+      <a href="/" class="nav-logo"><div class="a-icon"><img src="/logo.png" style="width:54px;height:54px;border-radius:12px;object-fit:cover;" alt="SynapseSafe"/></div></a>
+      <h1>SynapseSafe</h1>
+      <p>Create your free account today.</p>
+    </div>
+    <h2>Create account</h2>
+    <div class="auth-err" id="err"></div>
+    <div class="fg"><label>Full Name</label><input type="text" id="name" placeholder="Your name" autocomplete="name"/></div>
+    <div class="fg"><label>Email</label><input type="email" id="email" placeholder="you@example.com" autocomplete="email"/></div>
+    <div class="fg"><label>Password <span style="font-weight:400;text-transform:none;letter-spacing:0">(min 6 chars)</span></label><input type="password" id="password" placeholder="••••••••" autocomplete="new-password"/></div>
+    <button class="btn btn-g btn-full" id="btn" onclick="doSignup()">Create free account</button>
+    <div class="auth-switch">Already have an account? <a href="/login">Log in</a></div>
+  </div>
+</div>
+<div id="toast" class="toast"></div>
+<script src="/js/store.js"></script><script src="/js/utils.js"></script>
+<script>
+const s=Store.getSession()
+if(s)window.location.href=s.role==='admin'?'/admin':'/learn'
+function doSignup(){
+  const name=document.getElementById('name').value.trim()
+  const email=document.getElementById('email').value.trim().toLowerCase()
+  const pass=document.getElementById('password').value
+  const err=document.getElementById('err'),btn=document.getElementById('btn')
+  err.classList.remove('show')
+  if(!name||!email||!pass){err.textContent='Please fill in all fields';err.classList.add('show');return}
+  if(pass.length<6){err.textContent='Password must be at least 6 characters';err.classList.add('show');return}
+  if(!/\S+@\S+\.\S+/.test(email)){err.textContent='Please enter a valid email';err.classList.add('show');return}
+  if(Store.findByEmail(email)){err.textContent='This email is already registered';err.classList.add('show');return}
+  const user=Store.addUser({name,email,password:pass})
+  Store.setSession(user);btn.textContent='✓ Creating account...';btn.disabled=true
+  showToast('🎉 Welcome, '+name+'!','ok')
+  setTimeout(()=>window.location.href='/learn',700)
+}
+document.addEventListener('keydown',e=>{if(e.key==='Enter')doSignup()})
+</script>
+</body>
+</html>

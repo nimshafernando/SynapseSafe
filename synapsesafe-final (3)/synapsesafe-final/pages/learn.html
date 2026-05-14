@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Learn — SynapseSafe</title>
+<link rel="stylesheet" href="/css/style.css"/>
+<style>
+/* AI Chatbot Styles */
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-10px); }
+}
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(74, 158, 107, 0.7); }
+  50% { box-shadow: 0 0 0 10px rgba(74, 158, 107, 0); }
+}
+@keyframes wave {
+  0%, 50%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(20deg); }
+  75% { transform: rotate(-20deg); }
+}
+@keyframes slideIn {
+  from { transform: translateY(20px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.ai-chatbot-widget {
+  position: fixed;
+  bottom: 30px;
+  right: 30px;
+  z-index: 999;
+  font-family: 'Inter', sans-serif;
+}
+
+.ai-bot-trigger {
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #4eaf82, #3da96e);
+  border: 3px solid #fff;
+  box-shadow: 0 4px 20px rgba(78, 175, 130, 0.4);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 40px;
+  animation: float 3s ease-in-out infinite, pulse 2s ease-in-out infinite;
+  transition: transform 0.2s;
+  user-select: none;
+  position: relative;
+  overflow: hidden;
+}
+
+.ai-bot-trigger:hover {
+  transform: scale(1.1);
+}
+
+.wave-hand {
+  display: inline-block;
+  animation: wave 1s ease-in-out infinite;
+  transform-origin: 70% 70%;
+}
+
+.ai-chat-window {
+  position: absolute;
+  bottom: 90px;
+  right: 0;
+  width: 380px;
+  height: 520px;
+  background: #fff;
+  border-radius: 18px;
+  box-shadow: 0 10px 50px rgba(0, 0, 0, 0.2);
+  display: none;
+  flex-direction: column;
+  animation: slideIn 0.3s ease-out;
+  overflow: hidden;
+  z-index: 1000;
+}
+
+.ai-chat-window.active {
+  display: flex;
+}
+
+.ai-chat-header {
+  background: linear-gradient(135deg, #4eaf82, #3da96e);
+  color: #fff;
+  padding: 20px;
+  text-align: center;
+  border-radius: 18px 18px 0 0;
+}
+
+.ai-chat-header h3 {
+  font-size: 18px;
+  font-weight: 800;
+  margin: 0 0 5px 0;
+}
+
+.ai-chat-header p {
+  font-size: 13px;
+  opacity: 0.9;
+  margin: 0;
+}
+
+.voice-status {
+  display: block;
+  margin-top: 8px;
+  font-size: 12px;
+  color: #3d8a5f;
+  font-weight: 600;
+}
+
+.creator-pill {
+  display: inline-flex;
+  background: rgba(59, 130, 246, 0.12);
+  color: #1d4ed8;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 16px;
+}
+
+.creator-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.creator-avatar-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.creator-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: 800;
+  font-size: 16px;
+  overflow: hidden;
+}
+.creator-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.creator-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.creator-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: #111827;
+}
+
+.creator-role {
+  font-size: 12px;
+  color: #6b7280;
+  margin-top: 2px;
+}
+
+.creator-bio {
+  font-size: 12px;
+  color: #6b7280;
+  margin-top: 4px;
+}
+
+.ai-chat-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: #f8f9fa;
+}
+
+.ai-message {
+  display: flex;
+  gap: 8px;
+  animation: slideIn 0.3s ease-out;
+}
+
+.ai-message.user {
+  justify-content: flex-end;
+}
+
+.ai-message-content {
+  max-width: 75%;
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  word-wrap: break-word;
+}
+
+.ai-message.bot .ai-message-content {
+  background: #e8f5e9;
+  color: #1a1a2e;
+  border-bottom-left-radius: 4px;
+}
+
+.ai-message.user .ai-message-content {
+  background: #4eaf82;
+  color: #fff;
+  border-bottom-right-radius: 4px;
+}
+
+.ai-typing {
+  display: flex;
+  gap: 4px;
+  padding: 12px 16px;
+}
+
+.ai-typing span {
+  width: 8px;
+  height: 8px;
+  background: #4eaf82;
+  border-radius: 50%;
+  animation: bounce 1.4s infinite;
+}
+
+.ai-typing span:nth-child(2) { animation-delay: 0.2s; }
+.ai-typing span:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes bounce {
+  0%, 80%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-10px); }
+}
+
+.ai-chat-input {
+  padding: 12px;
+  border-top: 1px solid #e0e0e0;
+  display: flex;
+  gap: 8px;
+}
+
+.ai-chat-input input {
+  flex: 1;
+  border: 1px solid #ddd;
+  border-radius: 20px;
+  padding: 10px 16px;
+  font-size: 13px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.ai-chat-input input:focus {
+  border-color: #4eaf82;
+}
+
+.ai-chat-input button {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #4eaf82, #3da96e);
+  color: #fff;
+  border: none;
+  cursor: pointer;
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.2s;
+}
+
+.ai-chat-input button:hover {
+  transform: scale(1.05);
+}
+
+.ai-chat-input button:active {
+  transform: scale(0.95);
+}
+
+.ai-close-btn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 28px;
+  height: 28px;
+  background: rgba(255, 255, 255, 0.2);
+  border: none;
+  color: #fff;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s;
+}
+
+.ai-close-btn:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+/* Mobile responsiveness */
+@media (max-width: 480px) {
+  .ai-chatbot-widget {
+    bottom: 20px;
+    right: 20px;
+  }
+  .ai-chat-window {
+    width: calc(100vw - 40px);
+    height: 70vh;
+  }
+}
+
+/* FAQ Cards */
+.ai-faq-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 12px;
+  animation: slideIn 0.3s ease-out;
+}
+
+.faq-card {
+  background: #f8f9fa;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-align: center;
+  font-weight: 500;
+}
+
+.faq-card:hover {
+  background: #e8f5e9;
+  border-color: #4eaf82;
+  transform: translateY(-1px);
+}
+</style>
+</head>
+<body>
+<nav>
+  <a href="/" class="nav-logo">
+     <div class="nav-logo-img"><img src="/logo.png" style="width:54px;height:54px;border-radius:12px;object-fit:cover;" alt="SynapseSafe"/></div>
+    <div class="nav-logo-text"><strong>SynapseSafe</strong></div>
+  </a>
+  <div id="nav-links-container"></div>
+  <div id="nav-auth"></div>
+</nav>
+<div id="page-body"></div>
+<!-- PAYWALL -->
+<div class="mov" id="paywall-modal">
+  <div class="mbox" onclick="event.stopPropagation()">
+    <div class="memoji">🔓</div>
+    <h3>Unlock Premium Content</h3>
+    <p>Get unlimited access to all expert-crafted educational videos designed by child safety professionals.</p>
+    <div class="planrow">
+      <div class="plancard sel" onclick="selPlan(this)"><div class="pname">Monthly</div><div class="pprice">$4.99</div><div class="pper">/month</div></div>
+      <div class="plancard" onclick="selPlan(this)"><div class="pname">Yearly</div><div class="pprice">$39.99</div><div class="pper">/year · Save 33%</div></div>
+    </div>
+    <button class="btn-uf" onclick="doUpgrade()">🚀 Upgrade to Premium</button><br>
+    <button class="bcancel" onclick="closeModal('paywall-modal')">Maybe later</button>
+  </div>
+</div>
+<!-- VIDEO PLAY -->
+<div class="mov" id="play-modal">
+  <div class="mbox wide" onclick="event.stopPropagation()" style="padding:32px">
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:20px">
+      <div id="pm-emoji" style="font-size:36px"></div>
+      <div><h3 id="pm-title" style="font-size:20px;font-weight:800;margin-bottom:4px"></h3><div id="pm-meta" style="font-size:13px;color:var(--light)"></div></div>
+    </div>
+    <div class="creator-pill">Video made by</div>
+    <div id="pm-creator" class="creator-card"></div>
+    <div class="vplayer" id="pm-player"><div class="vpp"><div class="vpi">📹</div><div>No video file uploaded yet.<br>Upload via Admin panel.</div></div></div>
+    <div class="video-progress-wrap"><div class="video-progress-bar" id="pm-progress-bar"></div></div>
+    <div class="video-progress-text" id="pm-progress-text">0% watched</div>
+    <p id="pm-desc" style="font-size:14px;color:var(--light);line-height:1.6;margin-bottom:20px"></p>
+    <button class="bcancel" onclick="closeVideoModal()">✕ Close</button>
+  </div>
+</div>
+<div id="toast" class="toast"></div>
+
+<!-- AI CHATBOT WIDGET -->
+<div class="ai-chatbot-widget" id="chatbot-widget">
+  <div class="ai-bot-trigger" onclick="toggleChatWindow()" id="bot-trigger">
+    <span class="wave-hand">🤖</span>
+  </div>
+  <div class="ai-chat-window" id="chat-window">
+    <div class="ai-chat-header">
+      <button class="ai-close-btn" onclick="toggleChatWindow()">✕</button>
+      <h3 id="chat-user-name">Welcome!</h3>
+      <p>How can I help you today?</p>
+      <span id="voice-status" class="voice-status"></span>
+    </div>
+    <div class="ai-chat-messages" id="chat-messages"></div>
+    <div class="ai-chat-input">
+      <input type="text" id="chat-input" placeholder="Type your question here..." onkeypress="handleChatKeypress(event)"/>
+      <button type="button" id="voice-button" onclick="toggleSpeechRecognition()" title="Speak" style="display:none">🎙️</button>
+      <button type="button" onclick="sendChatMessage()">➤</button>
+    </div>
+  </div>
+</div>
+
+<script src="/js/store.js"></script><script src="/js/utils.js"></script>
+<script>
+const CHAT_API_URL = '/api/chat';
+
+const FREE_CHAT_LIMIT = 3
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition || null
+const COLORS=['linear-gradient(135deg,#e8f5e9,#c8e6c9)','linear-gradient(135deg,#fce4ec,#f8bbd0)','linear-gradient(135deg,#e3f2fd,#bbdefb)','linear-gradient(135deg,#fff9c4,#fff176)','linear-gradient(135deg,#e8f5e9,#a5d6a7)','linear-gradient(135deg,#e8eaf6,#c5cae9)','linear-gradient(135deg,#f3e5f5,#e1bee7)','linear-gradient(135deg,#fff3e0,#ffe0b2)']
+let ytPlayer=null
+let ytProgressInterval=null
+let currentVideoId=null
+let speechRecognition=null
+let speechListening=false
+const user=Store.getSession()
+buildNav();renderPage();initChatbot();
+
+function initChatbot() {
+  if (!user) {
+    document.getElementById('chatbot-widget').style.display = 'none';
+    return;
+  }
+  const isPremium=user.plan==='premium'
+  const botTrigger=document.getElementById('bot-trigger')
+  const header=document.querySelector('.ai-chat-header')
+  const chatInput=document.getElementById('chat-input')
+  if (botTrigger) {
+    botTrigger.innerHTML = isPremium ? '<span style="font-size:30px">👑</span>' : '<span style="font-size:34px">🤖</span>'
+  }
+  if (chatInput) {
+    chatInput.placeholder = isPremium ? 'Ask me anything...' : 'Ask a question or choose one of the suggestions below...'
+  }
+  const greeting=isPremium?`Hey ${user.name}! 👑 I'm your premium AI Assistant. I'm here to provide personalized guidance on digital wellness, healthy habits, and staying safe online. What would you like to explore?`:`Hi ${user.name}! 👋 I can help answer basic questions about digital wellness, healthy internet habits, and staying safe online. What would you like to know?`
+  document.getElementById('chat-user-name').textContent = `${isPremium?'👑 ':''}Hi ${user.name.split(' ')[0]}!`;
+  addChatMessage('bot', greeting);
+  initSpeechRecognition()
+  updateChatUsageUI();
+  if(!isPremium){
+    showFAQCards()
+  }
+}
+
+function showFAQCards(){
+  const messagesContainer = document.getElementById('chat-messages');
+  const faqDiv = document.createElement('div');
+  faqDiv.className = 'ai-faq-cards';
+  faqDiv.innerHTML = `
+    <div class="faq-card" onclick="askFAQ('What is digital wellness?')">📱 What is digital wellness?</div>
+    <div class="faq-card" onclick="askFAQ('How to stay safe online?')">🛡️ How to stay safe online?</div>
+    <div class="faq-card" onclick="askFAQ('What are healthy internet habits?')">🌱 Healthy internet habits</div>
+    <div class="faq-card" onclick="askFAQ('How to log out safely?')">🚪 How to log out safely</div>
+    <div class="faq-card" onclick="askFAQ('What to do if something feels wrong?')">⚠️ What to do if something feels wrong?</div>
+    <div class="faq-card" onclick="askFAQ('How to talk to trusted adults?')">💬 How to talk to trusted adults</div>
+  `;
+  messagesContainer.appendChild(faqDiv);
+  messagesContainer.scrollTop = messagesContainer.scrollHeight;
+}
+
+function askFAQ(question){
+  document.getElementById('chat-input').value = question;
+  sendChatMessage();
+}
+
+function initSpeechRecognition(){
+  const voiceButton=document.getElementById('voice-button')
+  if(!SpeechRecognition || !voiceButton) return
+  speechRecognition = new SpeechRecognition()
+  speechRecognition.lang = 'en-US'
+  speechRecognition.interimResults = true
+  speechRecognition.maxAlternatives = 1
+  speechRecognition.continuous = false
+
+  speechRecognition.onstart = () => {
+    speechListening = true
+    updateVoiceButton()
+    updateVoiceStatus()
+  }
+  speechRecognition.onresult = (event) => {
+    const transcript = Array.from(event.results)
+      .map(result => result[0].transcript)
+      .join('')
+    const input=document.getElementById('chat-input')
+    if(input) input.value = transcript
+  }
+  speechRecognition.onerror = () => {
+    speechListening = false
+    updateVoiceButton()
+    updateVoiceStatus('Unable to listen. Try again.')
+  }
+  speechRecognition.onend = () => {
+    speechListening = false
+    updateVoiceButton()
+    updateVoiceStatus()
+  }
+}
+
+function toggleSpeechRecognition(){
+  if(!speechRecognition) return
+  if(speechListening){
+    speechRecognition.stop()
+    return
+  }
+  try {
+    speechRecognition.start()
+  } catch (e) {
+    console.error('Speech recognition error', e)
+  }
+}
+
+function updateVoiceButton(){
+  const voiceButton=document.getElementById('voice-button')
+  if(!voiceButton) return
+  if(speechListening){
+    voiceButton.textContent = '⏺️'
+    voiceButton.title = 'Listening...'
+    voiceButton.style.background = '#3da96e'
+    voiceButton.style.color = '#fff'
+  } else {
+    voiceButton.textContent = '🎙️'
+    voiceButton.title = 'Speak'
+    voiceButton.style.background = ''
+    voiceButton.style.color = ''
+  }
+}
+
+function updateVoiceStatus(message = ''){
+  const status = document.getElementById('voice-status')
+  if(!status) return
+  if(speechListening){
+    status.textContent = 'Listening...'
+  } else {
+    status.textContent = message || ''
+  }
+}
+
+function updateChatUsageUI(){
+  const usage = user.chatUsage || 0
+  const isPremium=user.plan==='premium'
+  const headerText=document.querySelector('.ai-chat-header p')
+  const chatInput=document.getElementById('chat-input')
+  const sendButton=document.querySelector('.ai-chat-input button:last-of-type')
+  const voiceButton=document.getElementById('voice-button')
+  const limitReached = !isPremium && usage >= FREE_CHAT_LIMIT
+  if(chatInput) chatInput.disabled = limitReached
+  if(sendButton) sendButton.disabled = limitReached
+  if(voiceButton) voiceButton.style.display = isPremium && SpeechRecognition ? 'flex' : 'none'
+  if(headerText){
+    if(isPremium){
+      headerText.textContent='Premium AI Assistant - Personalized Help'
+    } else if(limitReached){
+      headerText.textContent=`You have used all ${FREE_CHAT_LIMIT} free prompts. Upgrade for unlimited support.`
+    } else {
+      headerText.textContent=`Free prompts used ${usage}/${FREE_CHAT_LIMIT}.`
+    }
+  }
+}
+
+function toggleChatWindow() {
+  const chatWindow = document.getElementById('chat-window');
+  chatWindow.classList.toggle('active');
+  if (chatWindow.classList.contains('active')) {
+    setTimeout(() => document.getElementById('chat-input').focus(), 300);
+  }
+}
+
+function addChatMessage(sender, text) {
+  const messagesContainer = document.getElementById('chat-messages');
+  const messageDiv = document.createElement('div');
+  messageDiv.className = `ai-message ${sender}`;
+  messageDiv.innerHTML = `<div class="ai-message-content">${esc(text)}</div>`;
+  messagesContainer.appendChild(messageDiv);
+  messagesContainer.scrollTop = messagesContainer.scrollHeight;
+}
+
+function showTypingIndicator() {
+  const messagesContainer = document.getElementById('chat-messages');
+  const typingDiv = document.createElement('div');
+  typingDiv.className = 'ai-typing';
+  typingDiv.id = 'typing-indicator';
+  typingDiv.innerHTML = '<span></span><span></span><span></span>';
+  messagesContainer.appendChild(typingDiv);
+  messagesContainer.scrollTop = messagesContainer.scrollHeight;
+}
+
+function removeTypingIndicator() {
+  const typingDiv = document.getElementById('typing-indicator');
+  if (typingDiv) typingDiv.remove();
+}
+
+function formatBotReply(text) {
+  if (!text) return '';
+  return text
+    .replace(/\r?\n+/g, ' ')
+    .replace(/(^|\s)[*-]\s+/g, ' ')
+    .replace(/https?:\/\/\S+/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
+async function sendChatMessage() {
+  const input = document.getElementById('chat-input');
+  const message = input.value.trim();
+  const isPremium=user.plan==='premium'
+  const usage = user.chatUsage || 0
+  if (!message) return;
+  if (!isPremium && usage >= FREE_CHAT_LIMIT) {
+    addChatMessage('bot', `You have used all ${FREE_CHAT_LIMIT} free chatbot prompts. Upgrade for unlimited support to continue.`)
+    updateChatUsageUI()
+    return
+  }
+  input.value = '';
+  addChatMessage('user', message);
+  if(!isPremium){
+    user.chatUsage = usage + 1
+    Store.updateUser(user.id,{chatUsage:user.chatUsage})
+    Store.setSession(user)
+    updateChatUsageUI()
+  }
+  showTypingIndicator();
+  
+  // Hide FAQ cards after first interaction
+  const faqCards = document.querySelector('.ai-faq-cards');
+  if (faqCards) {
+    faqCards.style.display = 'none';
+  }
+  
+  try {
+    const systemPrompt = isPremium ?
+      `You are a premium AI assistant for SynapseSafe. Provide personalized, concise guidance in plain sentences (2-3 sentences max). Do not use bullet points, markdown, or external links. Focus on digital wellness, healthy habits, and age-appropriate support while remaining friendly and concise.`:
+      `You are a basic AI assistant for SynapseSafe. Answer simple questions about digital wellness, internet safety, and healthy habits. Keep answers very brief (1-2 sentences) in plain language without bullet points, markdown, or external links. If the question involves sensitive topics, encourage talking to a trusted adult.`
+    
+    const response = await fetch(CHAT_API_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ message, systemPrompt })
+    });
+
+    if (!response.ok) {
+      throw new Error(`API Error: ${response.status}`);
+    }
+
+    const data = await response.json();
+    removeTypingIndicator();
+    
+    if (data.choices && data.choices[0] && data.choices[0].message) {
+      const botReply = formatBotReply(data.choices[0].message.content);
+      addChatMessage('bot', botReply);
+    } else {
+      addChatMessage('bot', 'I had trouble understanding that. Could you rephrase your question?');
+    }
+  } catch (error) {
+    removeTypingIndicator();
+    console.error('Chat error:', error);
+    addChatMessage('bot', '🤔 Oops! I had trouble connecting. Please try again in a moment!');
+  }
+}
+
+function handleChatKeypress(event) {
+  if (event.key === 'Enter') {
+    sendChatMessage();
+  }
+}
+
+function renderPage(){
+  const body=document.getElementById('page-body')
+  if(!user){
+    body.innerHTML=`<div class="gated"><h3>🔒 Login Required</h3><p>Create a free account or log in to watch our expert-curated educational content. Free members get instant access to 3 videos.</p><div class="gated-btns"><a href="/signup" class="btn btn-g">Create free account</a><a href="/login" class="btn btn-o" style="color:#fff;border-color:rgba(255,255,255,.4)">Log in</a></div></div>`
+    return
+  }
+  const videos=Store.getVideos(),free=videos.filter(v=>v.cat==='free'),prem=videos.filter(v=>v.cat==='premium'),isPrem=user.plan==='premium'
+  body.innerHTML=`
+    <div class="page-header"><h2>🎓 Educational Content</h2><p>Age-appropriate learning resources curated by experts. Safe. Private. Trustworthy.</p></div>
+    <div class="sc">
+      <div class="sr"><div><h3>Free Videos</h3><p>Available to all members</p></div><span class="tag tf">${free.length} videos</span></div>
+      <div class="vgrid" id="free-grid"></div>
+      <div class="sr">
+        <div><h3>⭐ Premium Videos</h3><p>Expert-crafted deeper content</p></div>
+        ${isPrem?`<span class="tag tp">⭐ You have Premium</span>`:`<button class="btn btn-p btn-sm" onclick="openModal('paywall-modal')">Unlock All — $4.99/mo</button>`}
+      </div>
+      <div class="vgrid" id="prem-grid"></div>
+      ${!isPrem?`<div class="ub"><div><h4>🔒 Unlock All ${prem.length} Premium Videos</h4><p>Join thousands of families. Expert-curated content. Cancel anytime.</p></div><button class="btn btn-p" onclick="openModal('paywall-modal')">Get Premium</button></div>`:''}
+    </div>`
+  document.getElementById('free-grid').innerHTML=free.map((v,i)=>cardHTML(v,i,true)).join('')
+  document.getElementById('prem-grid').innerHTML=prem.map((v,i)=>cardHTML(v,i,isPrem)).join('')
+}
+function cardHTML(v,i,accessible){
+  const c=COLORS[i%COLORS.length]
+  let thumbSrc=v.thumbnail
+  if(v.videoId&&!thumbSrc)thumbSrc=`https://img.youtube.com/vi/${v.videoId}/hqdefault.jpg`
+  const watchPct = (user.videoProgress && user.videoProgress[v.id]) || 0
+  const thumbHTML=thumbSrc?`<img src="${thumbSrc}" style="width:100%;height:100%;object-fit:cover;" alt="${esc(v.title)}"/>` : `<div style="background:${c};width:100%;height:100%;display:flex;align-items:center;justify-content:center;"><span>${esc(v.emoji)}</span></div>`
+  const progressHTML = watchPct ? `<div class="card-progress-wrap"><div class="card-progress-bar" style="width:${watchPct}%;"></div></div><div class="card-progress-text">${watchPct}% Watched</div>` : ''
+  if(!accessible)return`<div class="vc locked" onclick="openModal('paywall-modal')"><div class="vthumb" style="background:linear-gradient(135deg,#d4a5ff,#b080ff);"><img src="${thumbSrc||'data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20100%20100%22%3E%3Crect%20fill=%22%23ddd%22%20width=%22100%22%20height=%22100%22/%3E%3C/svg%3E'}" style="width:100%;height:100%;object-fit:cover;filter:blur(20px);opacity:0.4;position:absolute;top:0;left:0;"/><div style="position:absolute;inset:0;background:linear-gradient(135deg,rgba(212,165,255,0.6),rgba(176,128,255,0.6));display:flex;align-items:center;justify-content:center;"><div class="lock-ov"><span>🔒</span><small>Premium</small></div></div></div>${progressHTML}<div class="vbody"><div class="vtitle">${esc(v.title)}</div><div class="vmeta"><span class="tag tp">Premium</span><span class="tag ta">${esc(v.age)}</span><span class="vdur">⏱ ${esc(v.dur)}</span></div></div></div>`
+  return`<div class="vc" data-video-id="${v.id}" onclick="playVideo(${v.id})"><div class="vthumb">${thumbHTML}<div class="thumb-overlay"></div><button class="thumb-play-btn" aria-label="Play video">▶</button></div>${progressHTML}<div class="vbody"><div class="vtitle">${esc(v.title)}</div><div class="vmeta"><span class="tag ${v.cat==='free'?'tf':'tp'}">${v.cat==='free'?'Free':'Premium'}</span><span class="tag ta">${esc(v.age)}</span><span class="vdur">⏱ ${esc(v.dur)}</span></div></div></div>`
+}
+function playVideo(id){
+  const v=Store.getVideos().find(x=>x.id===id);if(!v)return
+  currentVideoId=id
+  document.getElementById('pm-emoji').textContent=v.emoji
+  document.getElementById('pm-title').textContent=v.title
+  document.getElementById('pm-meta').textContent=v.age+' · '+v.dur
+  document.getElementById('pm-desc').textContent=v.desc
+  document.getElementById('pm-creator').innerHTML = getCreatorCard(v)
+  setProgress(user && user.videoProgress ? user.videoProgress[id] || 0 : 0)
+  if (v.videoId){
+    createPlayer(v.videoId)
+  } else if(v.videoFileUrl){
+    clearPlayer()
+    document.getElementById('pm-player').innerHTML=`<video style="width:100%;height:360px;border-radius:8px;background:#000;" controls onplay="startProgressUpdater()" onended="setProgress(100)"><source src="${v.videoFileUrl}" type="video/mp4"/><p>Video not supported</p></video>`
+  } else {
+    clearPlayer()
+    document.getElementById('pm-player').innerHTML=`<div class="vpp"><div class="vpi">📹</div><div>No video selected yet.<br>Upload via Admin panel.</div></div>`
+  }
+  openModal('play-modal');Store.incrementView(id)
+}
+function closeVideoModal(){
+  clearPlayer()
+  closeModal('play-modal')
+}
+function createPlayer(videoId){
+  const playerContainer=document.getElementById('pm-player')
+  if(!playerContainer) return
+  playerContainer.innerHTML = '<div id="yt-player"></div>'
+  if (typeof YT === 'undefined' || typeof YT.Player === 'undefined'){
+    window.pendingVideoId = videoId
+    if(!document.getElementById('youtube-api-script')){
+      const tag=document.createElement('script')
+      tag.src='https://www.youtube.com/iframe_api'
+      tag.async=true
+      tag.id='youtube-api-script'
+      document.body.appendChild(tag)
+    }
+    return
+  }
+  if (ytPlayer){
+    ytPlayer.destroy()
+    ytPlayer = null
+  }
+  ytPlayer = new YT.Player('yt-player', {
+    height: '360',
+    width: '100%',
+    videoId,
+    playerVars:{autoplay:1,controls:1,rel:0,modestbranding:1,enablejsapi:1},
+    events:{
+      onReady:onPlayerReady,
+      onStateChange:onPlayerStateChange
+    }
+  })
+}
+function onYouTubeIframeAPIReady(){
+  if(window.pendingVideoId){
+    createPlayer(window.pendingVideoId)
+    window.pendingVideoId = null
+  }
+}
+function onPlayerReady(event){
+  event.target.playVideo()
+  startProgressUpdater()
+}
+function onPlayerStateChange(event){
+  if(event.data===YT.PlayerState.ENDED){
+    setProgress(100)
+    document.getElementById('pm-progress-text').textContent='Watched all the way through ✅'
+    clearInterval(ytProgressInterval)
+  }
+}
+function startProgressUpdater(){
+  clearInterval(ytProgressInterval)
+  ytProgressInterval = setInterval(()=>{
+    if(!ytPlayer || typeof ytPlayer.getDuration !== 'function') return
+    const duration=ytPlayer.getDuration()
+    const current=ytPlayer.getCurrentTime()
+    if(duration>0){
+      const percent = Math.min(100,Math.max(0,(current/duration)*100))
+      setProgress(percent)
+    }
+  },500)
+}
+function updateCardProgress(videoId, percent){
+  const card=document.querySelector(`.vc[data-video-id="${videoId}"]`)
+  if(!card) return
+  let wrap=card.querySelector('.card-progress-wrap')
+  if(!wrap){
+    wrap=document.createElement('div')
+    wrap.className='card-progress-wrap'
+    const thumb=card.querySelector('.vthumb')
+    if(thumb){thumb.after(wrap)} else {card.querySelector('.vbody')?.before(wrap)}
+  }
+  let bar=wrap.querySelector('.card-progress-bar')
+  if(!bar){
+    bar=document.createElement('div')
+    bar.className='card-progress-bar'
+    wrap.appendChild(bar)
+  }
+  bar.style.width = `${percent}%`
+  let text=card.querySelector('.card-progress-text')
+  if(!text && percent>0){
+    const progressText=document.createElement('div')
+    progressText.className='card-progress-text'
+    progressText.textContent=`${Math.round(percent)}% Watched`
+    wrap.after(progressText)
+    text = progressText
+  }
+  if(text) text.textContent = `${Math.round(percent)}% Watched`
+}
+function setProgress(percent){
+  const bar=document.getElementById('pm-progress-bar')
+  const text=document.getElementById('pm-progress-text')
+  const percentRounded = Math.round(percent)
+  if(bar) bar.style.width = `${percentRounded}%`
+  if(text) text.textContent = `${percentRounded}% watched`
+  if(currentVideoId !== null && user){
+    user.videoProgress = user.videoProgress || {}
+    user.videoProgress[currentVideoId] = percentRounded
+    Store.updateUser(user.id,{videoProgress:user.videoProgress})
+    Store.setSession(user)
+    updateCardProgress(currentVideoId, percentRounded)
+  }
+}
+
+function getCreatorCard(v){
+  const title = v.creatorName || 'Content Creator'
+  const role = v.creatorRole ? v.creatorRole : ''
+  const bio = v.creatorBio || 'Expert guide for this video.'
+  const initials = (title.split(' ').map(part => part[0]).join('').slice(0,2) || 'AV').toUpperCase()
+  const colorIndex = title.charCodeAt(0) % 5
+  const colors=['#7cc7ff','#ffb27f','#b57cff','#7be2a2','#f9d66c']
+  const avatarHTML = v.creatorAvatar
+    ? `<div class="creator-avatar"><img src="${esc(v.creatorAvatar)}" alt="${esc(title)}"/></div>`
+    : `<div class="creator-avatar" style="background:${colors[colorIndex]};">${initials}</div>`
+  const roleHTML = role ? `<div class="creator-role">${esc(role)}</div>` : ''
+  return `<div class="creator-avatar-row">${avatarHTML}<div class="creator-info"><div class="creator-name">${esc(title)}</div>${roleHTML}<div class="creator-bio">${esc(bio)}</div></div></div>`
+}
+
+function clearPlayer(){
+  if(ytProgressInterval){
+    clearInterval(ytProgressInterval)
+    ytProgressInterval=null
+  }
+  if(ytPlayer){
+    try{ ytPlayer.stopVideo() }catch(e){}
+    try{ ytPlayer.destroy() }catch(e){}
+    ytPlayer=null
+  }
+}
+function selPlan(el){document.querySelectorAll('.plancard').forEach(c=>c.classList.remove('sel'));el.classList.add('sel')}
+function doUpgrade(){
+  if(!user)return
+  Store.upgradePlan(user.id);user.plan='premium';Store.setSession(user)
+  closeModal('paywall-modal');showToast('🎉 Welcome to Premium! All videos unlocked.','ok')
+  setTimeout(()=>{buildNav();renderPage()},400)
+}
+</script>
+<script async src="https://www.youtube.com/iframe_api"></script>
+</body>
+</html>

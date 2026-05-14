@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Admin — SynapseSafe</title>
+<link rel="stylesheet" href="/css/style.css"/>
+</head>
+<body>
+<div id="root"></div>
+<!-- EDIT EDUCATIONAL VIDEO MODAL -->
+<div class="mov" id="edit-edu-modal">
+  <div class="mbox wide" onclick="event.stopPropagation()" style="text-align:left;padding:32px">
+    <h3 style="margin-bottom:20px">✏️ Edit Educational Video</h3>
+    <input type="hidden" id="edit-edu-id"/>
+    <div class="frow">
+      <div class="fg2"><label>Title</label><input type="text" id="edit-edu-title"/></div>
+    </div>
+    <div class="frow">
+      <div class="fg2"><label>YouTube URL</label><input type="text" id="edit-edu-url"/></div>
+    </div>
+    <div class="frow">
+      <div class="fg2"><label>Category</label><select id="edit-edu-cat"><option value="Wellness">Wellness</option><option value="Health">Health</option><option value="Education">Education</option><option value="Safety">Safety</option></select></div>
+      <div class="fg2"><label>Difficulty Level</label><select id="edit-edu-level"><option value="1">⭐ Beginner</option><option value="2">⭐⭐ Intermediate</option><option value="3">⭐⭐⭐ Advanced</option></select></div>
+    </div>
+    <div class="frow">
+      <div class="fg2"><label>Duration</label><input type="text" id="edit-edu-duration"/></div>
+    </div>
+    <div class="fg2"><label>Description</label><textarea id="edit-edu-desc" style="min-height:100px;"></textarea></div>
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-g btn-sm" onclick="saveEducationalEdit()">💾 Save Changes</button>
+      <button class="bedit" onclick="closeModal('edit-edu-modal')">Cancel</button>
+    </div>
+  </div>
+</div>
+<!-- EDIT MODAL -->
+<div class="mov" id="edit-modal">
+  <div class="mbox wide" onclick="event.stopPropagation()" style="text-align:left;padding:32px">
+    <h3 style="margin-bottom:20px">✏️ Edit Video</h3>
+    <input type="hidden" id="em-id"/>
+    <div class="frow">
+      <div class="fg2"><label>Title</label><input type="text" id="em-title"/></div>
+    </div>
+    <div class="frow">
+      <div class="fg2"><label>Age Group</label><select id="em-age"><option>Ages 5–8</option><option>Ages 8–12</option><option>Ages 10–14</option><option>Ages 12–16</option></select></div>
+      <div class="fg2"><label>Category</label><select id="em-cat"><option value="free">Free</option><option value="premium">Premium</option></select></div>
+    </div>
+    <div class="fg2"><label>Description</label><textarea id="em-desc"></textarea></div>
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-g btn-sm" onclick="saveEdit()">💾 Save Changes</button>
+      <button class="bedit" onclick="closeModal('edit-modal')">Cancel</button>
+    </div>
+  </div>
+</div>
+<div id="toast" class="toast"></div>
+<script src="/js/store.js"></script><script src="/js/utils.js"></script>
+<script>
+try {
+  const user = Store.getSession()
+  if (!user || user.role !== 'admin') {
+    window.location.href = '/login'
+  } else {
+    renderAdmin(user)
+  }
+} catch (e) {
+  console.error('Admin panel error:', e)
+  document.getElementById('root').innerHTML = '<div style="padding:40px;text-align:center;font-family:Arial,sans-serif"><h2>⚠️ Admin Panel Error</h2><p>Please try logging in again.</p><a href="/login" style="color:#007bff;text-decoration:none">Go to Login</a></div>'
+}
+
+const TITLES={dashboard:'📊 Dashboard',videos:'🎬 Video Library',upload:'⬆️ Upload Video',education:'🎓 Educational Videos',users:'👥 Users',revenue:'💰 Revenue',settings:'⚙️ Settings'}
+
+function renderAdmin(user){
+  document.getElementById('root').innerHTML=`
+  <div class="admin-wrap">
+    <div class="admin-sb">
+      <div class="sb-logo">
+        <div class="nav-logo-img"><img src="/logo.png" style="width:54px;height:54px;border-radius:12px;object-fit:cover;" alt="SynapseSafe"/></div>
+        <div><strong>SynapseSafe</strong><small>Admin Panel</small></div>
+      </div>
+      <div class="sb-label">Main</div>
+      <div class="sb-item active" onclick="showTab('dashboard',this)"><span class="si">📊</span> Dashboard</div>
+      <div class="sb-item" onclick="showTab('videos',this)"><span class="si">🎬</span> Videos</div>
+      <div class="sb-item" onclick="showTab('upload',this)"><span class="si">⬆️</span> Upload</div>
+      <div class="sb-item" onclick="showTab('education',this)"><span class="si">🎓</span> Educational</div>
+      <div class="sb-label">Manage</div>
+      <div class="sb-item" onclick="showTab('users',this)"><span class="si">👥</span> Users</div>
+      <div class="sb-item" onclick="showTab('revenue',this)"><span class="si">💰</span> Revenue</div>
+      <div class="sb-item" onclick="showTab('settings',this)"><span class="si">⚙️</span> Settings</div>
+      <div class="sb-bot">
+        <a href="/">← Back to Site</a>
+        <button onclick="doLogout()">Log out</button>
+      </div>
+    </div>
+    <div class="admin-main">
+      <div class="admin-topbar">
+        <h2 id="ptitle">📊 Dashboard</h2>
+        <div class="atop-right">
+          <span style="font-size:13px;color:var(--light)">${esc(user.name)}</span>
+          <div class="a-avatar">${esc(user.name[0].toUpperCase())}</div>
+        </div>
+      </div>
+      <div class="admin-content">
+        <div id="tab-dashboard" class="atab active"></div>
+        <div id="tab-videos" class="atab"></div>
+        <div id="tab-upload" class="atab"></div>
+        <div id="tab-education" class="atab"></div>
+        <div id="tab-users" class="atab"></div>
+        <div id="tab-revenue" class="atab"></div>
+        <div id="tab-settings" class="atab"></div>
+      </div>
+    </div>
+  </div>`
+  setTimeout(()=>showTab('dashboard', document.querySelector('.sb-item.active')||document.querySelector('.sb-item')),0)
+}
+
+function showTab(name, el){
+  document.querySelectorAll('.atab').forEach(t=>t.classList.remove('active'))
+  document.querySelectorAll('.sb-item').forEach(s=>s.classList.remove('active'))
+  const tab=document.getElementById('tab-'+name)
+  if(!tab) return
+  tab.classList.add('active')
+  if(el) el.classList.add('active')
+  document.getElementById('ptitle').textContent=TITLES[name]||name
+  const fns={dashboard:renderDash,videos:renderVideos,upload:renderUpload,education:renderEducation,users:renderUsers,revenue:renderRevenue,settings:renderSettings}
+  fns[name]?.()
+}
+
+function renderDash(){
+  const s=Store.getStats(),vs=Store.getVideos()
+  document.getElementById('tab-dashboard').innerHTML=`
+    <div class="sgrid">
+      <div class="scard"><div class="si2">🎬</div><div class="sv">${s.totalVideos}</div><div class="sl">Total Videos</div><div class="strend up">↑ Active</div></div>
+      <div class="scard"><div class="si2">👥</div><div class="sv">${s.totalUsers}</div><div class="sl">Registered Users</div><div class="strend up">↑ Growing</div></div>
+      <div class="scard"><div class="si2">⭐</div><div class="sv">${s.premiumUsers}</div><div class="sl">Premium Subscribers</div><div class="strend ${s.premiumUsers>0?'up':'dn'}">${s.premiumUsers>0?'↑ Paid':'— None yet'}</div></div>
+      <div class="scard"><div class="si2">💰</div><div class="sv">$${s.monthlyRevenue}</div><div class="sl">Monthly Revenue</div><div class="strend up">↑ Est.</div></div>
+    </div>
+    <div class="tcard">
+      <div class="thead2"><h4>📈 Video Performance</h4><span style="font-size:12px;color:var(--light)">${vs.length} videos total</span></div>
+      <table>
+        <thead><tr><th>Title</th><th>Category</th><th>Age</th><th>Views</th><th>Actions</th></tr></thead>
+        <tbody>${vs.map(v=>{
+          const maxViews=Math.max(...vs.map(x=>x.views||0),1)
+          const pct=Math.round((v.views||0)/maxViews*100)
+          return `<tr id="vr-${v.id}"><td><div style="display:flex;align-items:center;gap:10px"><span style="font-size:22px">${esc(v.emoji)}</span><strong>${esc(v.title)}</strong></div></td><td><span class="tag ${v.cat==='free'?'tf':'tp'}">${esc(v.cat)}</span></td><td>${esc(v.age)}</td><td><strong>${(v.views||0).toLocaleString()}</strong></td><td><button class="bedit" onclick="openEdit(${v.id})">✏️ Edit</button><button class="bdel" onclick="delVideo(${v.id})">🗑️</button></td></tr>`}).join('')}
+        </tbody>
+      </table>
+    </div>`
+}
+
+function renderVideos(){
+  const vs=Store.getVideos()
+  document.getElementById('tab-videos').innerHTML=`
+    <div class="tcard">
+      <div class="thead2"><h4>🎬 All Videos <span style="font-weight:400;color:var(--light);font-size:13px">(${vs.length} total)</span></h4><button class="btn btn-g btn-sm" onclick="showTab('upload',document.querySelectorAll('.sb-item')[2])">+ Upload New</button></div>
+      <table>
+        <thead><tr><th>Title</th><th>Category</th><th>Age</th><th>Views</th><th>Actions</th></tr></thead>
+        <tbody>${vs.map(v=>`<tr id="vr-${v.id}"><td><div style="display:flex;align-items:center;gap:10px"><span style="font-size:22px">${esc(v.emoji)}</span><strong>${esc(v.title)}</strong></div></td><td><span class="tag ${v.cat==='free'?'tf':'tp'}">${esc(v.cat)}</span></td><td>${esc(v.age)}</td><td><strong>${(v.views||0).toLocaleString()}</strong></td><td><button class="bedit" onclick="openEdit(${v.id})">✏️ Edit</button><button class="bdel" onclick="delVideo(${v.id})">🗑️</button></td></tr>`).join('')}
+        </tbody>
+      </table>
+    </div>`
+}
+
+function renderUpload(){
+  document.getElementById('tab-upload').innerHTML=`
+    <div class="fcard"><h4>📹 Upload Your Own Video</h4><div class="frow"><div class="fg2"><label>Video File</label><input type="file" id="f-video-file" accept="video/*"/><small style="color:var(--light);margin-top:4px;display:block">MP4, MOV, AVI, WEBM · Max 500MB</small></div></div></div>
+    <div class="fcard" style="border-top:1px solid var(--border);padding-top:20px;margin-top:0"><h4>🔗 Or Add YouTube Link</h4><div class="frow"><div class="fg2"><label>YouTube Link</label><input type="text" id="f-youtube-link" placeholder="https://www.youtube.com/watch?v=..."/><small style="color:var(--light);margin-top:4px;display:block">Leave empty to use uploaded video</small></div></div></div>
+    <div class="fcard" style="border-top:1px solid var(--border);padding-top:20px;margin-top:0"><h4>🖼️ Thumbnail</h4><div class="frow"><div class="fg2"><label>Thumbnail Image</label><input type="file" id="f-thumbnail" accept="image/*"/><small style="color:var(--light);margin-top:4px;display:block">Optional circular avatar shown in the video modal.</small></div></div></div>
+    <div class="fcard" style="border-top:1px solid var(--border);padding-top:20px;margin-top:0"><h4>ℹ️ Video Details</h4><div class="frow"><div class="fg2"><label>Video Title *</label><input type="text" id="f-title" placeholder="e.g. Understanding Your Body"/></div></div><div class="frow"><div class="fg2"><label>Age Group</label><select id="f-age"><option value="">Select range</option><option>Ages 5–8</option><option>Ages 8–12</option><option>Ages 10–14</option><option>Ages 12–16</option></select></div><div class="fg2"><label>Access Level</label><select id="f-cat"><option value="free">Free</option><option value="premium">Premium</option></select></div></div><div class="frow"><div class="fg2"><label>Emoji Icon</label><input type="text" id="f-emoji" value="🎬" maxlength="2"/></div></div><div class="fg2"><label>Description</label><textarea id="f-desc" placeholder="Describe what this video covers..."></textarea></div></div>
+    <div class="fcard" style="border-top:1px solid var(--border);padding-top:20px;margin-top:0"><h4>👤 Creator Details</h4><div class="frow"><div class="fg2"><label>Creator Name</label><input type="text" id="f-creator-name" placeholder="e.g. Dr. Maya Holt"/></div><div class="fg2"><label>Creator Role</label><input type="text" id="f-creator-role" placeholder="e.g. Child safety educator"/></div></div><div class="fg2"><label>Creator Bio</label><textarea id="f-creator-bio" placeholder="Short creator description for the video..."></textarea></div><div class="fg2"><label>Creator Profile Image</label><input type="file" id="f-creator-avatar" accept="image/*"/><small style="color:var(--light);margin-top:4px;display:block">Optional circular avatar shown in the video modal.</small></div><div style="display:flex;gap:12px;align-items:center"><button class="btn btn-g" onclick="submitUpload()">⬆️ Publish Video</button><span style="font-size:13px;color:var(--light)">Video will appear in the library immediately</span></div></div>`
+}
+
+function renderEducation(){
+  document.getElementById('tab-education').innerHTML=`
+    <div class="fcard">
+      <h4>🎓 Add Educational Video</h4>
+      <p style="color:var(--light);font-size:13px;margin-bottom:20px">Add a new video to the educational content library</p>
+      
+      <div class="frow">
+        <div class="fg2">
+          <label>Video Title *</label>
+          <input type="text" id="edu-title" placeholder="e.g. The Science of Porn Addiction"/>
+        </div>
+      </div>
+      
+      <div class="frow">
+        <div class="fg2">
+          <label>YouTube Video URL *</label>
+          <input type="text" id="edu-youtube" placeholder="https://www.youtube.com/watch?v=..."/>
+          <small style="color:var(--light);margin-top:4px;display:block">Paste the full YouTube link</small>
+        </div>
+      </div>
+      
+      <div class="frow">
+        <div class="fg2">
+          <label>Category *</label>
+          <select id="edu-category">
+            <option value="">Select category</option>
+            <option value="Wellness">Wellness</option>
+            <option value="Health">Health</option>
+            <option value="Education">Education</option>
+            <option value="Safety">Safety</option>
+          </select>
+        </div>
+        <div class="fg2">
+          <label>Difficulty Level</label>
+          <select id="edu-level">
+            <option value="1">⭐ Beginner</option>
+            <option value="2">⭐⭐ Intermediate</option>
+            <option value="3">⭐⭐⭐ Advanced</option>
+          </select>
+        </div>
+      </div>
+      
+      <div class="frow">
+        <div class="fg2">
+          <label>Video Duration</label>
+          <input type="text" id="edu-duration" placeholder="e.g. 18:45"/>
+        </div>
+      </div>
+      
+      <div class="fg2">
+        <label>Description *</label>
+        <textarea id="edu-description" placeholder="Write a brief description of the video content..." style="min-height:100px;"></textarea>
+      </div>
+      
+      <div style="display:flex;gap:12px">
+        <button class="btn btn-g" onclick="submitEducationalVideo()">➕ Add Video</button>
+        <span style="font-size:13px;color:var(--light);padding:10px">Video will appear on the educational page immediately</span>
+      </div>
+    </div>
+    
+    <div class="fcard" style="margin-top:30px;border-top:2px solid var(--border);padding-top:30px">
+      <h4>📹 All Educational Videos</h4>
+      <div id="edu-videos-list" style="margin-top:20px"></div>
+    </div>
+  `;
+  loadEducationalVideosList();
+}
+
+function loadDataUrl(file, callback){
+  const reader=new FileReader()
+  reader.onload=e=>callback(e.target.result)
+  reader.onerror=()=>callback(null)
+  reader.readAsDataURL(file)
+}
+
+function submitUpload(){
+  const title=document.getElementById('f-title').value.trim()
+  const youtubeLink=document.getElementById('f-youtube-link').value.trim()
+  const videoFile=document.getElementById('f-video-file').files[0]
+  if(!title){showToast('⚠️ Title is required','err');return}
+  if(!youtubeLink&&!videoFile){showToast('⚠️ Provide either a YouTube link or upload a video file','err');return}
+  const thumbFile=document.getElementById('f-thumbnail').files[0]
+  const avatarFile=document.getElementById('f-creator-avatar').files[0]
+  const creatorName=document.getElementById('f-creator-name').value.trim()
+  const creatorRole=document.getElementById('f-creator-role').value.trim()
+  const creatorBio=document.getElementById('f-creator-bio').value.trim()
+  let videoId=null,videoFileUrl=null,thumbnail=null
+  if(youtubeLink){
+    const idMatch=youtubeLink.match(/[?&]v=([a-zA-Z0-9_-]{11})/)
+    if(!idMatch){showToast('⚠️ Invalid YouTube URL','err');return}
+    videoId=idMatch[1]
+    thumbnail=`https://img.youtube.com/vi/${videoId}/hqdefault.jpg`
+  }
+  if(videoFile){videoFileUrl=URL.createObjectURL(videoFile)}
+  const processUpload=(avatar)=>{
+    addVideoToStore(title,videoId,videoFileUrl,thumbnail,creatorName,creatorRole,creatorBio,avatar)
+  }
+  if(thumbFile){
+    loadDataUrl(thumbFile,result=>{thumbnail=result||thumbnail; if(avatarFile) loadDataUrl(avatarFile,processUpload); else processUpload(null)})
+  } else if(avatarFile){
+    loadDataUrl(avatarFile,processUpload)
+  } else {
+    processUpload(null)
+  }
+}
+
+function addVideoToStore(title,videoId,videoFileUrl,thumbnail,creatorName,creatorRole,creatorBio,creatorAvatar){
+  Store.addVideo({
+    title,
+    emoji:document.getElementById('f-emoji').value||'🎬',
+    age:document.getElementById('f-age').value,
+    cat:document.getElementById('f-cat').value,
+    desc:document.getElementById('f-desc').value.trim(),
+    creatorName:creatorName||'Content Creator',
+    creatorBio:creatorBio||'Trusted expert guide for this video.',
+    creatorRole:creatorRole||'',
+    creatorAvatar:creatorAvatar||null,
+    videoId,
+    videoFileUrl,
+    thumbnail
+  })
+  showToast('✅ Video published successfully!','ok')
+  renderVideos()
+  document.getElementById('f-title').value=''
+  document.getElementById('f-desc').value=''
+  document.getElementById('f-emoji').value='🎬'
+  document.getElementById('f-youtube-link').value=''
+  document.getElementById('f-video-file').value=''
+  document.getElementById('f-thumbnail').value=''
+  document.getElementById('f-creator-name').value=''
+  document.getElementById('f-creator-role').value=''
+  document.getElementById('f-creator-bio').value=''
+  document.getElementById('f-creator-avatar').value=''
+}
+
+function openEdit(id){
+  const v=Store.getVideos().find(x=>x.id===id)
+  if(!v) return
+  document.getElementById('em-id').value=id
+  document.getElementById('em-title').value=v.title
+  document.getElementById('em-age').value=v.age
+  document.getElementById('em-cat').value=v.cat
+  document.getElementById('em-desc').value=v.desc
+  openModal('edit-modal')
+}
+
+function saveEdit(){
+  const id=parseInt(document.getElementById('em-id').value,10)
+  Store.updateVideo(id,{title:document.getElementById('em-title').value,age:document.getElementById('em-age').value,cat:document.getElementById('em-cat').value,desc:document.getElementById('em-desc').value})
+  closeModal('edit-modal')
+  showTab('videos',document.querySelectorAll('.sb-item')[1])
+  showToast('✅ Video updated!','ok')
+}
+
+function delVideo(id){
+  if(!confirm('Delete this video? Cannot be undone.')) return
+  Store.deleteVideo(id)
+  document.getElementById('vr-'+id)?.remove()
+  showToast('🗑️ Deleted','ok')
+}
+
+function renderUsers(){
+  const us=Store.getUsers()
+  document.getElementById('tab-users').innerHTML=`
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-bottom:24px">
+      <div class="scard"><div class="si2">👥</div><div class="sv">${us.filter(u=>u.role!=='admin').length}</div><div class="sl">Total Users</div></div>
+      <div class="scard"><div class="si2">⭐</div><div class="sv">${us.filter(u=>u.plan==='premium').length}</div><div class="sl">Premium</div></div>
+      <div class="scard"><div class="si2">🆓</div><div class="sv">${us.filter(u=>u.plan==='free'&&u.role!=='admin').length}</div><div class="sl">Free Plan</div></div>
+    </div>
+    <div class="tcard">
+      <div class="thead2"><h4>👥 All Users</h4><span style="font-size:12px;color:var(--light)">${us.length} accounts</span></div>
+      <table>
+        <thead><tr><th>Name</th><th>Email</th><th>Plan</th><th>Role</th></tr></thead>
+        <tbody>${us.map(u=>`<tr><td><div style="display:flex;align-items:center;gap:10px"><div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--g2),var(--g3));display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:13px;flex-shrink:0">${esc(u.name[0]||'?').toUpperCase()}</div><strong>${esc(u.name)}</strong></div></td><td style="color:var(--light)">${esc(u.email)}</td><td><span class="tag ${u.plan==='free'?'tf':'tp'}">${esc(u.plan)}</span></td><td><span class="tag ta">${esc(u.role)}</span></td></tr>`).join('')}
+        </tbody>
+      </table>
+    </div>`
+}
+
+function renderRevenue(){
+  const s=Store.getStats()
+  const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
+  const now=new Date().getMonth()
+  const data=months.map((_,i)=>{
+    const offset=i-now
+    if(offset>0) return 0
+    const base=parseFloat(s.monthlyRevenue)||0
+    return Math.max(0,Math.round(base*(0.4+Math.random()*0.6)))
+  })
+  const maxD=Math.max(...data,1)
+  document.getElementById('tab-revenue').innerHTML=`
+    <div class="sgrid">
+      <div class="scard"><div class="si2">💰</div><div class="sv">$${s.monthlyRevenue}</div><div class="sl">This Month (est.)</div><div class="strend up">↑ From subs</div></div>
+      <div class="scard"><div class="si2">🔄</div><div class="sv">${s.premiumUsers}</div><div class="sl">Active Subscribers</div><div class="strend ${s.premiumUsers>0?'up':'dn'}">${s.premiumUsers>0?'↑ Active':'— None yet'}</div></div>
+      <div class="scard"><div class="si2">📈</div><div class="sv">$${(parseFloat(s.monthlyRevenue)*12).toFixed(0)}</div><div class="sl">Projected Annual</div><div class="strend up">↑ Est.</div></div>
+      <div class="scard"><div class="si2">💳</div><div class="sv">$4.99</div><div class="sl">Monthly Plan Price</div><div class="strend up">↑ Per user</div></div>
+    </div>
+    <div class="fcard" style="margin-bottom:24px">
+      <h4>📊 Revenue by Month</h4>
+      <div style="margin-top:16px">
+        <div class="bar-wrap">
+          ${data.map(v=>`<div class="bar" style="height:${maxD?Math.max(8,Math.round(v/maxD*100))+'%':'8px'}" title="$${v}"></div>`).join('')}
+        </div>
+        <div class="bar-labels">
+          ${months.map(m=>`<div class="bar-label">${m}</div>`).join('')}
+        </div>
+      </div>
+    </div>
+    <div class="tcard">
+      <div class="thead2"><h4>💳 Sample Transactions</h4></div>
+      <table>
+        <thead><tr><th>User</th><th>Plan</th><th>Amount</th><th>Status</th></tr></thead>
+        <tbody>
+          ${Store.getUsers().filter(u=>u.plan==='premium'&&u.role!=='admin').map(u=>`<tr><td><strong>${esc(u.name)}</strong><div style="font-size:12px;color:var(--light)">${esc(u.email)}</div></td><td>Monthly</td><td><strong style="color:var(--green)">$4.99</strong></td><td><span style="color:#27ae60;font-weight:600;font-size:12px">● Active</span></td></tr>`).join('')||`<tr><td colspan="4" style="text-align:center;color:var(--light);padding:24px">No premium subscribers yet</td></tr>`}
+        </tbody>
+      </table>
+    </div>`
+}
+
+function renderSettings(){
+  document.getElementById('tab-settings').innerHTML=`
+    <div class="fcard" style="margin-bottom:20px">
+      <h4>🌐 Platform</h4>
+      <div style="height:1px;background:var(--border);margin:16px 0"></div>
+      <div class="frow">
+        <div class="fg2"><label>Platform Name</label><input type="text" value="SynapseSafe"/></div>
+        <div class="fg2"><label>Support Email</label><input type="text" value="support@synapsesafe.com"/></div>
+      </div>
+      <div class="frow">
+        <div class="fg2"><label>Website URL</label><input type="text" value="https://synapsesafe.com"/></div>
+        <div class="fg2"><label>Contact Phone</label><input type="text" value="+1 (555) 000-0000"/></div>
+      </div>
+    </div>
+    <div class="fcard" style="margin-bottom:20px">
+      <h4>💰 Pricing</h4>
+      <div style="height:1px;background:var(--border);margin:16px 0"></div>
+      <div class="frow">
+        <div class="fg2"><label>Monthly Price ($)</label><input type="text" value="4.99"/></div>
+        <div class="fg2"><label>Yearly Price ($)</label><input type="text" value="39.99"/></div>
+        <div class="fg2"><label>Free Video Limit</label><input type="text" value="3"/></div>
+        <div class="fg2"><label>Trial Days</label><input type="text" value="7"/></div>
+      </div>
+    </div>
+    <div class="fcard">
+      <h4>🔒 Security</h4>
+      <div style="height:1px;background:var(--border);margin:16px 0"></div>
+      <div class="frow">
+        <div class="fg2"><label>Session Timeout (hours)</label><input type="text" value="24"/></div>
+        <div class="fg2"><label>Max Login Attempts</label><input type="text" value="5"/></div>
+      </div>
+      <button class="btn btn-g" onclick="showToast('✅ Settings saved!','ok')">💾 Save All Settings</button>
+    </div>`
+}
+
+// Educational Videos Management
+function submitEducationalVideo() {
+  const title = document.getElementById('edu-title').value.trim();
+  const youtubeUrl = document.getElementById('edu-youtube').value.trim();
+  const category = document.getElementById('edu-category').value;
+  const level = parseInt(document.getElementById('edu-level').value);
+  const duration = document.getElementById('edu-duration').value.trim();
+  const description = document.getElementById('edu-description').value.trim();
+
+  // Validation
+  if (!title) { showToast('⚠️ Title is required', 'err'); return; }
+  if (!youtubeUrl) { showToast('⚠️ YouTube URL is required', 'err'); return; }
+  if (!category) { showToast('⚠️ Category is required', 'err'); return; }
+  if (!description) { showToast('⚠️ Description is required', 'err'); return; }
+
+  // Extract video ID from URL
+  let videoId = '';
+  if (youtubeUrl.includes('youtube.com/watch?v=')) {
+    videoId = youtubeUrl.split('v=')[1]?.split('&')[0] || '';
+  } else if (youtubeUrl.includes('youtu.be/')) {
+    videoId = youtubeUrl.split('youtu.be/')[1]?.split('?')[0] || '';
+  }
+
+  if (!videoId) { showToast('⚠️ Invalid YouTube URL', 'err'); return; }
+
+  const video = {
+    title,
+    category,
+    description,
+    duration: duration || '0:00',
+    level,
+    youtubeId: videoId,
+    thumbnail: `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`
+  };
+
+  // Submit to server
+  fetch('/api/videos', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(video)
+  })
+  .then(res => res.json())
+  .then(data => {
+    if (data.success) {
+      showToast('✅ Video added successfully!', 'ok');
+      // Clear form
+      document.getElementById('edu-title').value = '';
+      document.getElementById('edu-youtube').value = '';
+      document.getElementById('edu-category').value = '';
+      document.getElementById('edu-duration').value = '';
+      document.getElementById('edu-description').value = '';
+      // Reload list
+      loadEducationalVideosList();
+    } else {
+      showToast('❌ Error adding video', 'err');
+    }
+  })
+  .catch(err => {
+    console.error(err);
+    showToast('❌ Error adding video', 'err');
+  });
+}
+
+function loadEducationalVideosList() {
+  fetch('/api/videos')
+    .then(res => res.json())
+    .then(videos => {
+      const list = document.getElementById('edu-videos-list');
+      if (!videos || videos.length === 0) {
+        list.innerHTML = '<p style="color:var(--light);text-align:center">No videos yet</p>';
+        return;
+      }
+      list.innerHTML = videos.map(v => `
+        <div style="display:flex;align-items:center;gap:12px;padding:16px;background:var(--border);border-radius:8px;margin-bottom:12px">
+          <img src="${v.thumbnail}" style="width:70px;height:70px;border-radius:6px;object-fit:cover;" alt="${v.title}"/>
+          <div style="flex:1">
+            <div style="font-weight:700;color:var(--dark);font-size:14px">${v.title}</div>
+            <div style="color:var(--light);font-size:12px;margin-top:4px">${v.category} • ${v.duration} • ${'⭐'.repeat(v.level)}</div>
+            <div style="color:var(--mid);font-size:11px;margin-top:4px;line-height:1.4">${v.description.substring(0, 80)}...</div>
+          </div>
+          <div style="display:flex;gap:6px">
+            <button class="btn btn-sm" style="background:#4eaf82;color:white;padding:6px 12px;border:none;border-radius:4px;cursor:pointer;font-size:12px" onclick="openEducationalEditModal(${v.id})">✏️ Edit</button>
+            <button class="btn btn-sm" style="background:#ef4444;color:white;padding:6px 12px;border:none;border-radius:4px;cursor:pointer;font-size:12px" onclick="deleteEducationalVideo(${v.id})">🗑️ Delete</button>
+          </div>
+        </div>
+      `).join('');
+    })
+    .catch(err => console.error('Error loading videos:', err));
+}
+
+function openEducationalEditModal(videoId) {
+  fetch('/api/videos')
+    .then(res => res.json())
+    .then(videos => {
+      const video = videos.find(v => v.id == videoId);
+      if (!video) return;
+      
+      document.getElementById('edit-edu-id').value = video.id;
+      document.getElementById('edit-edu-title').value = video.title;
+      document.getElementById('edit-edu-url').value = `https://www.youtube.com/watch?v=${video.youtubeId}`;
+      document.getElementById('edit-edu-cat').value = video.category;
+      document.getElementById('edit-edu-level').value = video.level;
+      document.getElementById('edit-edu-duration').value = video.duration;
+      document.getElementById('edit-edu-desc').value = video.description;
+      
+      openModal('edit-edu-modal');
+    });
+}
+
+function saveEducationalEdit() {
+  const id = document.getElementById('edit-edu-id').value;
+  const title = document.getElementById('edit-edu-title').value.trim();
+  const youtubeUrl = document.getElementById('edit-edu-url').value.trim();
+  const category = document.getElementById('edit-edu-cat').value;
+  const level = parseInt(document.getElementById('edit-edu-level').value);
+  const duration = document.getElementById('edit-edu-duration').value.trim();
+  const description = document.getElementById('edit-edu-desc').value.trim();
+
+  if (!title || !youtubeUrl || !category || !description) {
+    showToast('⚠️ Please fill all required fields', 'err');
+    return;
+  }
+
+  let videoId = '';
+  if (youtubeUrl.includes('youtube.com/watch?v=')) {
+    videoId = youtubeUrl.split('v=')[1]?.split('&')[0] || '';
+  } else if (youtubeUrl.includes('youtu.be/')) {
+    videoId = youtubeUrl.split('youtu.be/')[1]?.split('?')[0] || '';
+  }
+
+  if (!videoId) {
+    showToast('⚠️ Invalid YouTube URL', 'err');
+    return;
+  }
+
+  fetch('/api/videos')
+    .then(res => res.json())
+    .then(videos => {
+      const index = videos.findIndex(v => v.id == id);
+      if (index !== -1) {
+        videos[index] = {
+          ...videos[index],
+          title,
+          category,
+          level,
+          duration,
+          description,
+          youtubeId: videoId,
+          thumbnail: `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`
+        };
+
+        fetch('/api/videos', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(videos)
+        })
+        .then(res => res.json())
+        .then(data => {
+          showToast('✅ Video updated!', 'ok');
+          closeModal('edit-edu-modal');
+          loadEducationalVideosList();
+        });
+      }
+    });
+}
+
+function deleteEducationalVideo(videoId) {
+  if (!confirm('Are you sure you want to delete this video?')) return;
+
+  fetch('/api/videos')
+    .then(res => res.json())
+    .then(videos => {
+      const filtered = videos.filter(v => v.id != videoId);
+      
+      fetch('/api/videos', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(filtered)
+      })
+      .then(res => res.json())
+      .then(data => {
+        showToast('✅ Video deleted!', 'ok');
+        loadEducationalVideosList();
+      });
+    });
+}
+
+function openModal(id) {
+  document.getElementById(id).style.display = 'flex';
+}
+
+function closeModal(id) {
+  document.getElementById(id).style.display = 'none';
+}
+</script>
+</body>
+</html>

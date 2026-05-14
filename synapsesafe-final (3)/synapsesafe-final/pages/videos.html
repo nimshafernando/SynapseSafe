@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Educational Videos — SynapseSafe</title>
+  <link rel="stylesheet" href="/css/style.css"/>
+  <style>
+    /* Videos Page Styles */
+    .videos-page {
+      background: var(--bg);
+      min-height: 100vh;
+      padding: 60px 40px;
+    }
+
+    .videos-header {
+      max-width: 1200px;
+      margin: 0 auto 50px;
+      text-align: center;
+    }
+
+    .videos-header h1 {
+      font-size: 48px;
+      font-weight: 900;
+      color: var(--dark);
+      margin-bottom: 16px;
+      background: linear-gradient(135deg, #4eaf82, #3da96e);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .videos-header p {
+      font-size: 16px;
+      color: var(--light);
+      max-width: 600px;
+      margin: 0 auto;
+      line-height: 1.6;
+    }
+
+    .videos-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 28px;
+    }
+
+    .video-card {
+      background: #fff;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+      transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      cursor: pointer;
+      border: 1.5px solid var(--border);
+      position: relative;
+    }
+
+    .video-card:hover {
+      transform: translateY(-8px);
+      box-shadow: 0 12px 40px rgba(74, 158, 107, 0.15);
+      border-color: #4eaf82;
+    }
+
+    .video-thumbnail {
+      position: relative;
+      width: 100%;
+      padding-bottom: 56.25%; /* 16:9 aspect ratio */
+      background: linear-gradient(135deg, #f3f4f6, #e5e7eb);
+      overflow: hidden;
+    }
+
+    .video-thumbnail img {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .play-button {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 64px;
+      height: 64px;
+      background: rgba(78, 175, 130, 0.9);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: all 0.3s ease;
+      z-index: 10;
+      box-shadow: 0 4px 20px rgba(78, 175, 130, 0.4);
+    }
+
+    .play-button svg {
+      width: 28px;
+      height: 28px;
+      fill: #fff;
+      margin-left: 3px;
+    }
+
+    .video-card:hover .play-button {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1.1);
+    }
+
+    .video-card:hover .video-thumbnail::after {
+      opacity: 1;
+    }
+
+    .video-thumbnail::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.2);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .video-info {
+      padding: 20px;
+    }
+
+    .video-category {
+      display: inline-block;
+      background: rgba(74, 158, 107, 0.1);
+      color: #4eaf82;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .video-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--dark);
+      margin-bottom: 8px;
+      line-height: 1.35;
+    }
+
+    .video-description {
+      font-size: 13px;
+      color: var(--light);
+      line-height: 1.5;
+      margin-bottom: 16px;
+    }
+
+    .video-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .video-duration {
+      font-size: 12px;
+      color: var(--mid);
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .video-level {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      color: var(--mid);
+    }
+
+    .star {
+      color: #fbbf24;
+    }
+
+    /* Modal Styles */
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 9999;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(4px);
+      animation: fadeIn 0.3s ease;
+    }
+
+    .modal.active {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .modal-content {
+      background: #fff;
+      border-radius: 20px;
+      padding: 40px;
+      max-width: 500px;
+      width: 90%;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      animation: slideUp 0.3s ease;
+    }
+
+    @keyframes slideUp {
+      from {
+        opacity: 0;
+        transform: translateY(30px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .modal-icon {
+      font-size: 64px;
+      margin-bottom: 24px;
+    }
+
+    .modal-content h2 {
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--dark);
+      margin-bottom: 12px;
+    }
+
+    .modal-content p {
+      font-size: 15px;
+      color: var(--light);
+      margin-bottom: 28px;
+      line-height: 1.6;
+    }
+
+    .modal-video-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--mid);
+      margin-bottom: 16px;
+      padding-bottom: 16px;
+      border-bottom: 2px solid var(--border);
+    }
+
+    .modal-buttons {
+      display: flex;
+      gap: 12px;
+      flex-direction: column;
+    }
+
+    .modal-btn {
+      padding: 14px 24px;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .modal-btn-primary {
+      background: linear-gradient(135deg, #4eaf82, #3da96e);
+      color: #fff;
+      box-shadow: 0 4px 18px rgba(74, 158, 107, 0.3);
+    }
+
+    .modal-btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 25px rgba(74, 158, 107, 0.4);
+    }
+
+    .modal-btn-secondary {
+      background: #f3f4f6;
+      color: var(--dark);
+      border: 1.5px solid var(--border);
+    }
+
+    .modal-btn-secondary:hover {
+      background: var(--border);
+    }
+
+    .close-btn {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      background: #f3f4f6;
+      border: none;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 24px;
+      color: var(--dark);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+    }
+
+    .close-btn:hover {
+      background: #e5e7eb;
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+    }
+
+    .empty-state-icon {
+      font-size: 64px;
+      margin-bottom: 16px;
+    }
+
+    .empty-state h3 {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--dark);
+      margin-bottom: 8px;
+    }
+
+    .empty-state p {
+      font-size: 14px;
+      color: var(--light);
+    }
+
+    /* Navigation Bar Styles */
+    .navbar {
+      background: linear-gradient(135deg, rgba(255,255,255,0.98), rgba(255,255,255,0.95));
+      backdrop-filter: blur(10px);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+      padding: 12px 40px;
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      border-bottom: 1px solid rgba(74, 158, 107, 0.1);
+    }
+
+    .navbar-container {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 80px;
+    }
+
+    .navbar-logo {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .navbar-logo img {
+      height: 60px;
+      width: auto;
+      object-fit: contain;
+      transition: transform 0.3s ease;
+    }
+
+    .navbar-logo img:hover {
+      transform: scale(1.05);
+    }
+
+    .navbar-logo a {
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+    }
+
+    .navbar-brand {
+      font-size: 20px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #4eaf82, #3da96e);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-left: 12px;
+    }
+
+    @media (max-width: 768px) {
+      .navbar {
+        padding: 12px 20px;
+      }
+
+      .navbar-container {
+        height: 70px;
+      }
+
+      .navbar-logo img {
+        height: 50px;
+      }
+
+      .navbar-brand {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Navigation Bar -->
+  <nav class="navbar">
+    <div class="navbar-container">
+      <div class="navbar-logo">
+        <a href="/">
+          <img src="/logo.png" alt="SynapseSafe Logo"/>
+          <span class="navbar-brand">SynapseSafe</span>
+        </a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="videos-page">
+    <div class="videos-header">
+      <h1>🎓 Educational Videos</h1>
+      <p>Learn about digital wellness, healthy internet habits, and personal development. Curated content to help you make better choices online.</p>
+    </div>
+
+    <div class="videos-container" id="videosContainer">
+      <!-- Videos will be loaded here -->
+    </div>
+  </div>
+
+  <!-- Sign Up / Login Modal -->
+  <div class="modal" id="authModal">
+    <div class="modal-content">
+      <button class="close-btn" onclick="closeAuthModal()">&times;</button>
+      <div class="modal-icon">🔐</div>
+      <h2>Sign In to Watch</h2>
+      <p>Create a free account to access premium educational content and track your learning progress.</p>
+      <div class="modal-video-title" id="modalVideoTitle"></div>
+      <div class="modal-buttons">
+        <button class="modal-btn modal-btn-primary" onclick="redirectToSignup()">Create Free Account</button>
+        <button class="modal-btn modal-btn-secondary" onclick="redirectToLogin()">Already Have Account?</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Video Player Modal -->
+  <div class="modal" id="playerModal">
+    <div class="modal-content" style="max-width: 900px; padding: 0; background: #000;">
+      <button class="close-btn" onclick="closePlayerModal()" style="top: 12px; right: 12px; background: rgba(255,255,255,0.2); color: white; z-index: 10001;">&times;</button>
+      <div style="position: relative; width: 100%; padding-bottom: 56.25%; height: 0;">
+        <iframe 
+          id="youtubePlayer"
+          style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none; border-radius: 20px 20px 0 0;"
+          src="" 
+          frameborder="0" 
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+          allowfullscreen>
+        </iframe>
+      </div>
+      <div style="background: #1A1F3A; padding: 24px; border-radius: 0 0 20px 20px;">
+        <h3 id="playerVideoTitle" style="color: white; margin: 0 0 8px 0; font-size: 18px; font-weight: 800;"></h3>
+        <p id="playerVideoDesc" style="color: #B8C5D6; margin: 0; font-size: 14px; line-height: 1.6;"></p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Load videos from server
+    let videos = [];
+
+    // Load videos on page load
+    document.addEventListener('DOMContentLoaded', () => {
+      loadVideosFromServer();
+      checkUserSession();
+    });
+
+    async function loadVideosFromServer() {
+      try {
+        const response = await fetch('/api/videos');
+        videos = await response.json();
+        loadVideos();
+      } catch (error) {
+        console.error('Error loading videos:', error);
+        loadVideos(); // Load empty or cached
+      }
+    }
+
+    function loadVideos() {
+      const container = document.getElementById('videosContainer');
+      if (!videos || videos.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state" style="grid-column: 1/-1;">
+            <div class="empty-state-icon">🎬</div>
+            <h3>No Videos Available</h3>
+            <p>Check back soon for educational content.</p>
+          </div>
+        `;
+        return;
+      }
+      
+      container.innerHTML = videos.map(video => `
+        <div class="video-card" onclick="handleVideoClick(${video.id}, '${video.title.replace(/'/g, "\\'")}')">
+          <div class="video-thumbnail">
+            <img src="${video.thumbnail}" alt="${video.title}">
+            <div class="play-button">
+              <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path d="M8 5v14l11-7z"/>
+              </svg>
+            </div>
+          </div>
+          <div class="video-info">
+            <div class="video-category">${video.category}</div>
+            <div class="video-title">${video.title}</div>
+            <div class="video-description">${video.description}</div>
+            <div class="video-footer">
+              <div class="video-duration">⏱️ ${video.duration}</div>
+              <div class="video-level">
+                ${'⭐'.repeat(video.level)}
+              </div>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function handleVideoClick(videoId, videoTitle) {
+      const video = videos.find(v => v.id === videoId);
+      const isLoggedIn = checkUserSession();
+      if (!isLoggedIn) {
+        showAuthModal(videoTitle);
+        // Store the selected video ID for after login
+        localStorage.setItem('selectedVideoId', videoId);
+      } else {
+        // Play the video
+        playVideo(video);
+      }
+    }
+
+    function playVideo(video) {
+      document.getElementById('playerVideoTitle').textContent = video.title;
+      document.getElementById('playerVideoDesc').textContent = video.description;
+      document.getElementById('youtubePlayer').src = `https://www.youtube.com/embed/${video.youtubeId}?autoplay=1`;
+      document.getElementById('playerModal').classList.add('active');
+    }
+
+    function closePlayerModal() {
+      document.getElementById('playerModal').classList.remove('active');
+      document.getElementById('youtubePlayer').src = '';
+    }
+
+    function checkUserSession() {
+      // Check if user is logged in (stored in localStorage)
+      const userSession = localStorage.getItem('userSession');
+      return userSession ? true : false;
+    }
+
+    function showAuthModal(videoTitle) {
+      const modal = document.getElementById('authModal');
+      document.getElementById('modalVideoTitle').innerHTML = `<strong>"${videoTitle}"</strong> requires authentication to continue.`;
+      modal.classList.add('active');
+    }
+
+    function closeAuthModal() {
+      document.getElementById('authModal').classList.remove('active');
+    }
+
+    function redirectToSignup() {
+      // Redirect to signup page
+      window.location.href = '/signup';
+    }
+
+    function redirectToLogin() {
+      // Redirect to login page
+      window.location.href = '/login';
+    }
+
+    // Close modal when clicking outside of it
+    window.onclick = function(event) {
+      const modal = document.getElementById('authModal');
+      if (event.target === modal) {
+        closeAuthModal();
+      }
+    };
+  </script>
+</body>
+</html>

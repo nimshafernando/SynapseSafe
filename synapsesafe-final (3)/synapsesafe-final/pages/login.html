@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Log in — SynapseSafe</title>
+<link rel="stylesheet" href="/css/style.css"/>
+</head>
+<body>
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div class="auth-head">
+      <a href="/" class="nav-logo"><div class="a-icon"><img src="/logo.png" style="width:54px;height:54px;border-radius:12px;object-fit:cover;" alt="SynapseSafe"/></div></a>      <h1>SynapseSafe</h1>
+      <p>Welcome back! Log in to continue.</p>
+    </div>
+    <h2>Log in</h2>
+    <div class="auth-err" id="err"></div>
+    <div class="fg"><label>Email</label><input type="email" id="email" placeholder="you@example.com" autocomplete="email"/></div>
+    <div class="fg"><label>Password</label><input type="password" id="password" placeholder="••••••••" autocomplete="current-password"/></div>
+    <button class="btn btn-g btn-full" id="btn" onclick="doLogin()">Log in</button>
+    <div class="auth-switch">Don't have an account? <a href="/signup">Sign up free</a></div>
+    
+  </div>
+</div>
+<div id="toast" class="toast"></div>
+<script src="/js/store.js"></script><script src="/js/utils.js"></script>
+<script>
+const s=Store.getSession()
+if(s)window.location.href=s.role==='admin'?'/admin':'/learn'
+function doLogin(){
+  const email=document.getElementById('email').value.trim().toLowerCase()
+  const pass=document.getElementById('password').value
+  const err=document.getElementById('err'),btn=document.getElementById('btn')
+  err.classList.remove('show')
+  if(!email||!pass){err.textContent='Please fill in all fields';err.classList.add('show');return}
+  const user=Store.findUser(email,pass)
+  if(!user){err.textContent='Invalid email or password';err.classList.add('show');return}
+  Store.setSession(user);btn.textContent='✓ Logging in...';btn.disabled=true
+  showToast('👋 Welcome back, '+user.name+'!','ok')
+  setTimeout(()=>window.location.href=user.role==='admin'?'/admin':'/learn',600)
+}
+document.addEventListener('keydown',e=>{if(e.key==='Enter')doLogin()})
+</script>
+</body>
+</html>
